@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -128,6 +129,52 @@ func (app *application) readInt(qs url.Values, key string, defaultValue int, v *
 	return i
 }
 
+func (app *application) readEnvString(key, def string) string {
+	if v, ok := os.LookupEnv(key); ok && v != "" {
+		return v
+	}
+	return def
+}
+
+func (app *application) readEnvInt(key string, def int, errs *[]string) int {
+	v, ok := os.LookupEnv(key)
+	if !ok || v == "" {
+		return def
+	}
+	n, err := strconv.Atoi(v)
+	if err != nil {
+		*errs = append(*errs, fmt.Sprintf("%s: invalid integer %q", key, v))
+		return def
+	}
+	return n
+}
+
+func (app *application) readEnvFloat(key string, def float64, errs *[]string) float64 {
+	v, ok := os.LookupEnv(key)
+	if !ok || v == "" {
+		return def
+	}
+	f, err := strconv.ParseFloat(v, 64)
+	if err != nil {
+		*errs = append(*errs, fmt.Sprintf("%s: invalid float %q", key, v))
+		return def
+	}
+	return f
+}
+
+func (app *application) readEnvBool(key string, def bool, errs *[]string) bool {
+	v, ok := os.LookupEnv(key)
+	if !ok || v == "" {
+		return def
+	}
+	b, err := strconv.ParseBool(v)
+	if err != nil {
+		*errs = append(*errs, fmt.Sprintf("%s: invalid bool %q", key, v))
+		return def
+	}
+	return b
+}
+
 func (app *application) background(fn func()) {
 	app.wg.Add(1)
 
@@ -145,3 +192,4 @@ func (app *application) background(fn func()) {
 		fn()
 	}()
 }
+
